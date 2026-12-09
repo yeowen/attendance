@@ -21,8 +21,20 @@ $options = [
 if ($host !== '127.0.0.1' && $host !== 'localhost' && getenv('DB_SSL') !== 'false') {
     $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
     $ca = getenv('DB_SSL_CA');
-    if ($ca) {
+    if ($ca && file_exists($ca)) {
         $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+    } else {
+        $caCandidates = [
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+            '/etc/ssl/cert.pem',
+        ];
+        foreach ($caCandidates as $caPath) {
+            if (file_exists($caPath)) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                break;
+            }
+        }
     }
 }
 
