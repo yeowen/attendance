@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Check-In - QR Attendance</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="scan-bg">
+    <div class="auth-card center">
+        <div id="loadingState">
+            <p class="meta" style="margin-bottom:0;">Loading schedule...</p>
+        </div>
+
+        <div id="errorState" style="display:none;">
+            <div id="scanErrorMsg" class="alert alert-error show"></div>
+            <p class="meta" style="margin-bottom:0;">Please contact the event administrator.</p>
+        </div>
+
+        <div id="formState" style="display:none;">
+            <span class="schedule-badge">VISITOR CHECK-IN</span>
+            <h1 id="scheduleTitle"></h1>
+            <p class="meta" id="scheduleMeta"></p>
+
+            <div id="formError" class="alert alert-error"></div>
+
+            <form id="scanForm">
+                <div class="form-group">
+                    <label for="visitor_name">Full Name</label>
+                    <input type="text" id="visitor_name" name="visitor_name" required autofocus placeholder="Enter your name">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Submit Attendance</button>
+            </form>
+        </div>
+
+        <div id="successState" style="display:none;">
+            <div class="success-icon">&#10003;</div>
+            <h1>Attendance Recorded!</h1>
+            <p class="success-name" id="successName"></p>
+            <p class="meta" id="successMeta"></p>
+        </div>
+    </div>
+
+    <script src="../js/scan.js"></script>
+</body>
+</html>

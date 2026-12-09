@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - QR Attendance System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>QR Attendance System</h1>
+        <div class="user-info">
+            <span>Welcome, <strong id="adminUsername">Admin</strong></span>
+            <button id="logoutBtn" class="btn-logout">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="alertBox" class="alert"></div>
+
+        <!-- Generate Schedule & QR -->
+        <div class="card">
+            <h2>Generate Schedule &amp; QR Code</h2>
+            <form id="scheduleForm" class="form-grid">
+                <div class="form-group">
+                    <label for="title">Schedule / Event Title</label>
+                    <input type="text" id="title" name="title" required placeholder="e.g. Morning Assembly">
+                </div>
+                <div class="form-group">
+                    <label for="event_date">Date</label>
+                    <input type="date" id="event_date" name="event_date" required>
+                </div>
+                <div class="form-group">
+                    <label for="start_time">Start Time</label>
+                    <input type="time" id="start_time" name="start_time" required value="08:00">
+                </div>
+                <div class="form-group">
+                    <label for="end_time">End Time</label>
+                    <input type="time" id="end_time" name="end_time" required value="17:00">
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary btn-full">+ Generate QR</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Schedules List -->
+        <div class="card">
+            <h2>Schedules</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Scans</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="schedulesBody">
+                        <tr><td colspan="6" style="text-align:center; color:#64748b;">Loading schedules...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Attendance Logs -->
+        <div class="card" id="logs">
+            <h2>
+                <span id="logsTitle">Visitor Attendance Logs</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button id="showAllLogsBtn" class="btn btn-secondary btn-sm" style="display:none;">Show All</button>
+                    <a id="exportCsvBtn" href="../backend/attendance.php?export=csv" class="btn btn-success btn-sm">Export CSV</a>
+                </div>
+            </h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Visitor Name</th>
+                            <th>Schedule</th>
+                            <th>Event Date</th>
+                            <th>Scanned At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsBody">
+                        <tr><td colspan="5" style="text-align:center; color:#64748b;">Loading attendance logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Modal -->
+    <div class="modal-backdrop" id="qrModal">
+        <div class="modal">
+            <h3 id="qrTitle">Schedule QR</h3>
+            <p class="sub" id="qrDate"></p>
+            <div id="qrcode"></div>
+            <div class="scan-url-box" id="qrUrlText"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="downloadQrBtn">Download QR</button>
+                <button type="button" class="btn btn-success btn-sm" id="copyQrBtn">Copy Link</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="closeQrBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/admin.js"></script>
+</body>
+</html>

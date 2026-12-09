@@ -1,0 +1,73 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+// Public visitor check-in
+if ($method === 'POST') {
+    $input = get_json_input();
+    $token = trim($input['token'] ?? '');
+    $visitorName = trim($input['visitor_name'] ?? '');
+
+    if ($token === '' || $visitorName === '') {
+        json_response(['error' => 'Name and valid QR token are required.'], 400);
+    }
+
+    $stmt = $pdo->prepare("SELECT id, title, is_active FROM schedules WHERE token = ?");
+    $stmt->execute([$token]);
+    $schedule = $stmt->fetch();
+
+    if (!$schedule) {
+        json_response(['error' => 'Invalid or expired QR code.'], 404);
+    }
+    if ((int)$schedule['is_active'] !== 1) {
+        json_response(['error' => 'This schedule is currently closed for attendance.'], 403);
+    }
+
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $insert = $pdo->prepare("INSERT INTO attendances (schedule_id, visitor_name, ip_address) VALUES (?, ?, ?)");
+    $insert->execute([$schedule['id'], $visitorName, $ip]);
+
+    json_response([
+        'message' => 'Attendance recorded!',
+        'visitor_name' => $visitorName,
+        'schedule_title' => $schedule['title']
+    ], 201);
+}
+
+// Admin-only logs & CSV export
+require_admin_api();
+
+if ($method === 'GET') {
+    $filterScheduleId = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : null;
+
+    $sql = "SELECT a.id, a.visitor_name, a.scanned_at, s.title AS schedule_title, s.event_date
+            FROM attendances a
+            JOIN schedules s ON a.schedule_id = s.id";
+    $params = [];
+    if ($filterScheduleId) {
+        $sql .= " WHERE a.schedule_id = ?";
+        $params[] = $filterScheduleId;
+    }
+    $sql .= " ORDER BY a.scanned_at DESC LIMIT 200";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+
+    if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="attendance_export_' . date('Y-m-d_His') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['ID', 'Visitor Name', 'Schedule', 'Event Date', 'Scanned At']);
+        foreach ($rows as $row) {
+            fputcsv($out, [$row['id'], $row['visitor_name'], $row['schedule_title'], $row['event_date'], $row['scanned_at']]);
+        }
+        fclose($out);
+        exit;
+    }
+
+    json_response(['attendances' => $rows]);
+}
+
+json_response(['error' => 'Method not allowed.'], 405);

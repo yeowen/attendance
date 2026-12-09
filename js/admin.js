@@ -1,0 +1,243 @@
+let currentFilterScheduleId = null;
+let currentQrUrl = '';
+let currentQrTitle = '';
+
+document.addEventListener('DOMContentLoaded', async () => {
+    // Check auth before revealing dashboard
+    try {
+        const res = await fetch('../backend/auth.php', { credentials: 'same-origin' });
+        if (!res.ok) {
+            window.location.replace('login.html');
+            return;
+        }
+        const data = await res.json();
+        if (!data.authenticated) {
+            window.location.replace('login.html');
+            return;
+        }
+        document.getElementById('adminUsername').textContent = data.username || 'Admin';
+        document.body.classList.add('ready');
+    } catch {
+        window.location.replace('login.html');
+        return;
+    }
+
+    // Set default date to today
+    document.getElementById('event_date').value = new Date().toISOString().split('T')[0];
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await fetch('../backend/auth.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'logout' })
+        });
+        window.location.href = 'login.html';
+    });
+
+    // Create schedule
+    document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            title: document.getElementById('title').value.trim(),
+            event_date: document.getElementById('event_date').value,
+            start_time: document.getElementById('start_time').value,
+            end_time: document.getElementById('end_time').value
+        };
+
+        const res = await fetch('../backend/schedules.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showAlert(data.message, 'success');
+            document.getElementById('title').value = '';
+            loadSchedules();
+        } else {
+            showAlert(data.error || 'Failed to create schedule.', 'error');
+        }
+    });
+
+    // Show all logs button
+    document.getElementById('showAllLogsBtn').addEventListener('click', () => {
+        currentFilterScheduleId = null;
+        loadLogs();
+    });
+
+    // Modal buttons
+    document.getElementById('closeQrBtn').addEventListener('click', () => {
+        document.getElementById('qrModal').classList.remove('open');
+    });
+
+    document.getElementById('copyQrBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(currentQrUrl).then(() => {
+            alert('Scan link copied to clipboard!');
+        });
+    });
+
+    document.getElementById('downloadQrBtn').addEventListener('click', () => {
+        const img = document.querySelector('#qrcode img');
+        const canvas = document.querySelector('#qrcode canvas');
+        const dataUrl = img ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+        if (!dataUrl) return;
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = currentQrTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_qr.png';
+        a.click();
+    });
+
+    loadSchedules();
+    loadLogs();
+});
+
+function showAlert(msg, type) {
+    const box = document.getElementById('alertBox');
+    box.textContent = msg;
+    box.className = `alert show alert-${type}`;
+    setTimeout(() => box.classList.remove('show'), 4000);
+}
+
+function formatTime(timeStr) {
+    const [h, m] = timeStr.split(':');
+    const hour = parseInt(h, 10);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const hour12 = hour % 12 || 12;
+    return `${hour12}:${m} ${ampm}`;
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+async function loadSchedules() {
+    const tbody = document.getElementById('schedulesBody');
+    const res = await fetch('../backend/schedules.php');
+    const data = await res.json();
+
+    if (!res.ok || !data.schedules || data.schedules.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">No schedules created yet.</td></tr>';
+        return;
+    }
+
+    const baseScanUrl = window.location.href.replace(/admin\.html.*$/, 'scan.html');
+
+    tbody.innerHTML = data.schedules.map(s => {
+        const scanUrl = `${baseScanUrl}?token=${encodeURIComponent(s.token)}`;
+        const isActive = parseInt(s.is_active, 10) === 1;
+        return `
+            <tr>
+                <td><strong>${escapeHtml(s.title)}</strong></td>
+                <td>${escapeHtml(s.event_date)}</td>
+                <td>${formatTime(s.start_time)} - ${formatTime(s.end_time)}</td>
+                <td><span class="badge ${isActive ? 'badge-active' : 'badge-inactive'}">${isActive ? 'Active' : 'Inactive'}</span></td>
+                <td><strong>${s.total_scans}</strong></td>
+                <td>
+                    <div class="actions">
+                        <button class="btn btn-primary btn-sm" onclick="openQrModal('${escapeHtml(s.title)}', '${escapeHtml(s.event_date)}', '${escapeHtml(scanUrl)}')">View QR</button>
+                        <button class="btn btn-secondary btn-sm" onclick="filterLogs(${s.id})">Logs</button>
+                        <button class="btn btn-warning btn-sm" onclick="toggleSchedule(${s.id})">${isActive ? 'Disable' : 'Enable'}</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openQrModal(title, date, url) {
+    currentQrUrl = url;
+    currentQrTitle = title;
+    document.getElementById('qrTitle').textContent = title;
+    document.getElementById('qrDate').textContent = 'Date: ' + date;
+    document.getElementById('qrUrlText').textContent = url;
+
+    const qrContainer = document.getElementById('qrcode');
+    qrContainer.innerHTML = '';
+    new QRCode(qrContainer, {
+        text: url,
+        width: 220,
+        height: 220,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+    });
+
+    document.getElementById('qrModal').classList.add('open');
+}
+
+async function toggleSchedule(id) {
+    const res = await fetch('../backend/schedules.php', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+    const data = await res.json();
+    if (res.ok) {
+        showAlert(data.message, 'success');
+        loadSchedules();
+    }
+}
+
+async function deleteSchedule(id) {
+    if (!confirm('Delete this schedule and all its attendance logs?')) return;
+    const res = await fetch('../backend/schedules.php', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+    const data = await res.json();
+    if (res.ok) {
+        showAlert(data.message, 'success');
+        if (currentFilterScheduleId === id) currentFilterScheduleId = null;
+        loadSchedules();
+        loadLogs();
+    }
+}
+
+function filterLogs(scheduleId) {
+    currentFilterScheduleId = scheduleId;
+    loadLogs();
+    document.getElementById('logs').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function loadLogs() {
+    const tbody = document.getElementById('logsBody');
+    const titleEl = document.getElementById('logsTitle');
+    const showAllBtn = document.getElementById('showAllLogsBtn');
+    const exportBtn = document.getElementById('exportCsvBtn');
+
+    let url = '../backend/attendance.php';
+    if (currentFilterScheduleId) {
+        url += `?schedule_id=${currentFilterScheduleId}`;
+        titleEl.textContent = 'Visitor Attendance Logs (Filtered)';
+        showAllBtn.style.display = 'inline-flex';
+        exportBtn.href = `../backend/attendance.php?export=csv&schedule_id=${currentFilterScheduleId}`;
+    } else {
+        titleEl.textContent = 'Visitor Attendance Logs';
+        showAllBtn.style.display = 'none';
+        exportBtn.href = '../backend/attendance.php?export=csv';
+    }
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (!res.ok || !data.attendances || data.attendances.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">No visitor check-ins recorded yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = data.attendances.map((a, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${escapeHtml(a.visitor_name)}</strong></td>
+            <td>${escapeHtml(a.schedule_title)}</td>
+            <td>${escapeHtml(a.event_date)}</td>
+            <td>${escapeHtml(a.scanned_at)}</td>
+        </tr>
+    `).join('');
+}

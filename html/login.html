@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - QR Attendance System</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-bg">
+    <div class="auth-card">
+        <div class="logo">
+            <h1>QR Attendance</h1>
+            <p>Admin Portal Login</p>
+        </div>
+
+        <div id="loginError" class="alert alert-error"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autofocus placeholder="Enter username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Enter password">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <div class="hint">
+            Default: <strong>admin</strong> / <strong>admin123</strong>
+        </div>
+    </div>
+
+    <script src="../js/login.js"></script>
+</body>
+</html>
