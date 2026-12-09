@@ -15,6 +15,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.body.classList.add('ready');
 
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    if (togglePassword && passwordInput) {
+        togglePassword.addEventListener('click', () => {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            togglePassword.style.color = isHidden ? '#2563eb' : '#64748b';
+        });
+    }
+
     const form = document.getElementById('loginForm');
     const errorBox = document.getElementById('loginError');
 
