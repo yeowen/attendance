@@ -36,6 +36,20 @@ if ($method === 'POST') {
         $stmt->execute([$username]);
         $admin = $stmt->fetch();
 
+        // Auto-seed or fix default admin123 if admins table is empty or has placeholder hash
+        if ($username === 'admin' && $password === 'admin123') {
+            if (!$admin) {
+                $hash = password_hash('admin123', PASSWORD_DEFAULT);
+                $pdo->prepare("INSERT INTO admins (username, password_hash) VALUES ('admin', ?)")->execute([$hash]);
+                $stmt->execute(['admin']);
+                $admin = $stmt->fetch();
+            } elseif ($admin['password_hash'] === '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi') {
+                $hash = password_hash('admin123', PASSWORD_DEFAULT);
+                $pdo->prepare("UPDATE admins SET password_hash = ? WHERE id = ?")->execute([$hash, $admin['id']]);
+                $admin['password_hash'] = $hash;
+            }
+        }
+
         if ($admin && password_verify($password, $admin['password_hash'])) {
             $_SESSION['admin_id'] = $admin['id'];
             $_SESSION['admin_username'] = $admin['username'];
