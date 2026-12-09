@@ -65,14 +65,58 @@ if ($method === 'GET') {
     $rows = $stmt->fetchAll();
 
     if (isset($_GET['export']) && $_GET['export'] === 'csv') {
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="attendance_export_' . date('Y-m-d_His') . '.csv"');
-        $out = fopen('php://output', 'w');
-        fputcsv($out, ['ID', 'Visitor Name', 'Schedule', 'Event Date', 'Scanned At']);
-        foreach ($rows as $row) {
-            fputcsv($out, [$row['id'], $row['visitor_name'], $row['schedule_title'], $row['event_date'], $row['scanned_at']]);
-        }
-        fclose($out);
+        header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+        header('Content-Disposition: attachment; filename="attendance_report_' . date('Y-m-d_His') . '.xls"');
+        echo "\xEF\xBB\xBF"; // UTF-8 BOM
+        ?>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                table { border-collapse: collapse; font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; }
+                .title { font-size: 16px; font-weight: bold; color: #1e3a8a; padding: 10px 0; }
+                th { background-color: #1e3a8a; color: #ffffff; font-weight: bold; padding: 8px 12px; border: 1px solid #cbd5e1; text-align: left; }
+                td { padding: 7px 12px; border: 1px solid #cbd5e1; }
+                tr:nth-child(even) td { background-color: #f8fafc; }
+            </style>
+        </head>
+        <body>
+            <table>
+                <tr><td colspan="6" class="title" style="border:none;">JSML QR Attendance Report &mdash; <?= date('M d, Y h:i A') ?></td></tr>
+                <tr>
+                    <th>#</th>
+                    <th>Visitor Name</th>
+                    <th>Details</th>
+                    <th>Schedule</th>
+                    <th>Event Date</th>
+                    <th>Scanned At</th>
+                </tr>
+                <?php foreach ($rows as $idx => $row):
+                    $details = '-';
+                    if (!empty($row['extra_data'])) {
+                        $parsed = json_decode($row['extra_data'], true);
+                        if (is_array($parsed)) {
+                            $parts = [];
+                            foreach ($parsed as $k => $v) {
+                                if ($v !== '') $parts[] = ucfirst($k) . ': ' . $v;
+                            }
+                            if ($parts) $details = implode(' | ', $parts);
+                        }
+                    }
+                ?>
+                <tr>
+                    <td><?= $idx + 1 ?></td>
+                    <td><strong><?= htmlspecialchars($row['visitor_name']) ?></strong></td>
+                    <td><?= htmlspecialchars($details) ?></td>
+                    <td><?= htmlspecialchars($row['schedule_title']) ?></td>
+                    <td><?= htmlspecialchars($row['event_date']) ?></td>
+                    <td><?= htmlspecialchars(date('M d, Y h:i A', strtotime($row['scanned_at']))) ?></td>
+                </tr>
+                <?php endforeach; ?>
+            </table>
+        </body>
+        </html>
+        <?php
         exit;
     }
 
