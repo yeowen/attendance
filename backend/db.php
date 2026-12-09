@@ -1,6 +1,4 @@
 <?php
-session_start();
-
 header('Content-Type: application/json; charset=utf-8');
 
 $host = getenv('DB_HOST') ?: '127.0.0.1';
@@ -46,6 +44,63 @@ try {
     exit;
 }
 
+// Auto-migrate columns for custom fields if not yet present
+try {
+    $pdo->query("SELECT custom_fields FROM schedules LIMIT 1");
+} catch (PDOException $e) {
+    try { $pdo->exec("ALTER TABLE schedules ADD COLUMN custom_fields TEXT NULL"); } catch (PDOException $ignored) {}
+}
+try {
+    $pdo->query("SELECT extra_data FROM attendances LIMIT 1");
+} catch (PDOException $e) {
+    try { $pdo->exec("ALTER TABLE attendances ADD COLUMN extra_data TEXT NULL"); } catch (PDOException $ignored) {}
+}
+
+// Stateless HMAC-signed cookie auth (works reliably on Vercel Serverless)
+function get_auth_secret(): string {
+    return getenv('AUTH_SECRET') ?: hash('sha256', (getenv('DB_PASS') ?: 'local_secret') . '_qr_attendance_key');
+}
+
+function set_admin_cookie(int $id, string $username): void {
+    $payload = base64_encode(json_encode(['id' => $id, 'username' => $username, 'exp' => time() + 86400 * 7]));
+    $sig = hash_hmac('sha256', $payload, get_auth_secret());
+    $token = $payload . '.' . $sig;
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    setcookie('qr_admin_token', $token, [
+        'expires' => time() + 86400 * 7,
+        'path' => '/',
+        'httponly' => true,
+        'secure' => $isHttps,
+        'samesite' => 'Lax'
+    ]);
+}
+
+function clear_admin_cookie(): void {
+    setcookie('qr_admin_token', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+}
+
+function get_authenticated_admin(): ?array {
+    $token = $_COOKIE['qr_admin_token'] ?? '';
+    if (!$token || strpos($token, '.') === false) {
+        return null;
+    }
+    [$payload, $sig] = explode('.', $token, 2);
+    $expected = hash_hmac('sha256', $payload, get_auth_secret());
+    if (!hash_equals($expected, $sig)) {
+        return null;
+    }
+    $data = json_decode(base64_decode($payload), true);
+    if (!is_array($data) || empty($data['id']) || ($data['exp'] ?? 0) < time()) {
+        return null;
+    }
+    return $data;
+}
+
 function json_response(array $data, int $status = 200): void {
     http_response_code($status);
     echo json_encode($data);
@@ -58,8 +113,10 @@ function get_json_input(): array {
     return is_array($decoded) ? $decoded : [];
 }
 
-function require_admin_api(): void {
-    if (empty($_SESSION['admin_id'])) {
+function require_admin_api(): array {
+    $admin = get_authenticated_admin();
+    if (!$admin) {
         json_response(['error' => 'Unauthorized. Please log in.'], 401);
     }
+    return $admin;
 }

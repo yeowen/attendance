@@ -8,6 +8,7 @@ if ($method === 'POST') {
     $input = get_json_input();
     $token = trim($input['token'] ?? '');
     $visitorName = trim($input['visitor_name'] ?? '');
+    $extraData = $input['extra_data'] ?? [];
 
     if ($token === '' || $visitorName === '') {
         json_response(['error' => 'Name and valid QR token are required.'], 400);
@@ -25,8 +26,9 @@ if ($method === 'POST') {
     }
 
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    $insert = $pdo->prepare("INSERT INTO attendances (schedule_id, visitor_name, ip_address) VALUES (?, ?, ?)");
-    $insert->execute([$schedule['id'], $visitorName, $ip]);
+    $extraJson = !empty($extraData) ? json_encode($extraData) : null;
+    $insert = $pdo->prepare("INSERT INTO attendances (schedule_id, visitor_name, ip_address, extra_data) VALUES (?, ?, ?, ?)");
+    $insert->execute([$schedule['id'], $visitorName, $ip, $extraJson]);
 
     json_response([
         'message' => 'Attendance recorded!',
@@ -41,7 +43,7 @@ require_admin_api();
 if ($method === 'GET') {
     $filterScheduleId = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : null;
 
-    $sql = "SELECT a.id, a.visitor_name, a.scanned_at, s.title AS schedule_title, s.event_date
+    $sql = "SELECT a.id, a.visitor_name, a.extra_data, a.scanned_at, s.title AS schedule_title, s.event_date
             FROM attendances a
             JOIN schedules s ON a.schedule_id = s.id";
     $params = [];

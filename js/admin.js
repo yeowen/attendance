@@ -35,18 +35,51 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.location.href = 'login.html';
     });
 
+    // Settings modal
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsAlert').className = 'alert';
+        document.getElementById('settingsForm').reset();
+        document.getElementById('settingsModal').classList.add('open');
+    });
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.remove('open');
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertEl = document.getElementById('settingsAlert');
+        const res = await fetch('../backend/auth.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'change_password',
+                current_password: document.getElementById('current_password').value,
+                new_password: document.getElementById('new_password').value
+            })
+        });
+        const data = await res.json();
+        alertEl.textContent = res.ok ? data.message : (data.error || 'Failed to update password.');
+        alertEl.className = `alert show ${res.ok ? 'alert-success' : 'alert-error'}`;
+        if (res.ok) document.getElementById('settingsForm').reset();
+    });
+
     // Create schedule
     document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const customFields = Array.from(document.querySelectorAll('input[name="custom_field"]:checked')).map(cb => cb.value);
         const payload = {
             title: document.getElementById('title').value.trim(),
             event_date: document.getElementById('event_date').value,
             start_time: document.getElementById('start_time').value,
-            end_time: document.getElementById('end_time').value
+            end_time: document.getElementById('end_time').value,
+            custom_fields: customFields
         };
 
         const res = await fetch('../backend/schedules.php', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
@@ -227,17 +260,28 @@ async function loadLogs() {
     const data = await res.json();
 
     if (!res.ok || !data.attendances || data.attendances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">No visitor check-ins recorded yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">No visitor check-ins recorded yet.</td></tr>';
         return;
     }
 
-    tbody.innerHTML = data.attendances.map((a, idx) => `
+    tbody.innerHTML = data.attendances.map((a, idx) => {
+        let details = '-';
+        if (a.extra_data) {
+            try {
+                const parsed = JSON.parse(a.extra_data);
+                const parts = Object.entries(parsed).filter(([, v]) => v).map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}`);
+                if (parts.length) details = parts.join(' &bull; ');
+            } catch {}
+        }
+        return `
         <tr>
             <td>${idx + 1}</td>
             <td><strong>${escapeHtml(a.visitor_name)}</strong></td>
+            <td style="font-size:12px; color:#475569;">${details}</td>
             <td>${escapeHtml(a.schedule_title)}</td>
             <td>${escapeHtml(a.event_date)}</td>
             <td>${escapeHtml(a.scanned_at)}</td>
         </tr>
-    `).join('');
+    `;
+    }).join('');
 }

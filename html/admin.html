@@ -12,6 +12,7 @@
         <h1>QR Attendance System</h1>
         <div class="user-info">
             <span>Welcome, <strong id="adminUsername">Admin</strong></span>
+            <button id="settingsBtn" class="btn-logout">Settings</button>
             <button id="logoutBtn" class="btn-logout">Logout</button>
         </div>
     </nav>
@@ -43,6 +44,15 @@
                     <button type="submit" class="btn btn-primary btn-full">+ Generate QR</button>
                 </div>
             </form>
+            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                <span style="font-size: 13px; font-weight: 600; color: #475569; display: block; margin-bottom: 8px;">Customize Visitor Form Fields (Full Name is always included):</span>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #334155;">
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="custom_field" value="email"> Email</label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="custom_field" value="phone"> Phone Number</label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="custom_field" value="company"> Company / Organization</label>
+                    <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" name="custom_field" value="purpose"> Purpose of Visit</label>
+                </div>
+            </div>
         </div>
 
         <!-- Schedules List -->
@@ -82,6 +92,7 @@
                         <tr>
                             <th>#</th>
                             <th>Visitor Name</th>
+                            <th>Details</th>
                             <th>Schedule</th>
                             <th>Event Date</th>
                             <th>Scanned At</th>
@@ -107,6 +118,29 @@
                 <button type="button" class="btn btn-success btn-sm" id="copyQrBtn">Copy Link</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="closeQrBtn">Close</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settingsModal">
+        <div class="modal" style="text-align: left;">
+            <h3 style="text-align: center;">Admin Settings</h3>
+            <p class="sub" style="text-align: center;">Change your admin password</p>
+            <div id="settingsAlert" class="alert"></div>
+            <form id="settingsForm">
+                <div class="form-group">
+                    <label for="current_password">Current Password</label>
+                    <input type="password" id="current_password" required placeholder="Enter current password">
+                </div>
+                <div class="form-group">
+                    <label for="new_password">New Password</label>
+                    <input type="password" id="new_password" required minlength="4" placeholder="Enter new password">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary btn-sm">Save Password</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="closeSettingsBtn">Close</button>
+                </div>
+            </form>
         </div>
     </div>
 

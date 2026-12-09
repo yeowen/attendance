@@ -34,6 +34,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         document.getElementById('scheduleTitle').textContent = s.title;
         document.getElementById('scheduleMeta').textContent = `${s.event_date} • ${formatTime(s.start_time)} - ${formatTime(s.end_time)}`;
+
+        const fieldMeta = {
+            email: { label: 'Email Address', type: 'email', placeholder: 'Enter your email' },
+            phone: { label: 'Phone Number', type: 'tel', placeholder: 'Enter your phone number' },
+            company: { label: 'Company / Organization', type: 'text', placeholder: 'Enter your company or organization' },
+            purpose: { label: 'Purpose of Visit', type: 'text', placeholder: 'Enter purpose of visit' }
+        };
+        const customFields = Array.isArray(s.custom_fields) ? s.custom_fields : [];
+        const container = document.getElementById('customFieldsContainer');
+        container.innerHTML = customFields.map(key => {
+            const cfg = fieldMeta[key];
+            if (!cfg) return '';
+            return `
+                <div class="form-group">
+                    <label for="field_${key}">${cfg.label}</label>
+                    <input type="${cfg.type}" id="field_${key}" name="${key}" required placeholder="${cfg.placeholder}">
+                </div>
+            `;
+        }).join('');
+
         formState.style.display = 'block';
 
         document.getElementById('scanForm').addEventListener('submit', async (e) => {
@@ -48,10 +68,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
+            const extraData = {};
+            customFields.forEach(key => {
+                const el = document.getElementById(`field_${key}`);
+                if (el) extraData[key] = el.value.trim();
+            });
+
             const submitRes = await fetch('../backend/attendance.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token, visitor_name: visitorName })
+                body: JSON.stringify({ token, visitor_name: visitorName, extra_data: extraData })
             });
             const submitData = await submitRes.json();
 

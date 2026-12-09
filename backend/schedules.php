@@ -6,13 +6,14 @@ $method = $_SERVER['REQUEST_METHOD'];
 // Public lookup by token for visitor scan page
 if ($method === 'GET' && isset($_GET['token'])) {
     $token = trim($_GET['token']);
-    $stmt = $pdo->prepare("SELECT id, title, event_date, start_time, end_time, is_active FROM schedules WHERE token = ?");
+    $stmt = $pdo->prepare("SELECT id, title, event_date, start_time, end_time, is_active, custom_fields FROM schedules WHERE token = ?");
     $stmt->execute([$token]);
     $schedule = $stmt->fetch();
 
     if (!$schedule) {
         json_response(['error' => 'Invalid or expired QR code.'], 404);
     }
+    $schedule['custom_fields'] = $schedule['custom_fields'] ? json_decode($schedule['custom_fields'], true) : [];
     json_response(['schedule' => $schedule]);
 }
 
@@ -36,14 +37,16 @@ if ($method === 'POST') {
     $eventDate = $input['event_date'] ?? '';
     $startTime = $input['start_time'] ?? '';
     $endTime = $input['end_time'] ?? '';
+    $customFields = $input['custom_fields'] ?? [];
 
     if ($title === '' || $eventDate === '' || $startTime === '' || $endTime === '') {
         json_response(['error' => 'All schedule fields are required.'], 400);
     }
 
     $token = bin2hex(random_bytes(8));
-    $stmt = $pdo->prepare("INSERT INTO schedules (title, event_date, start_time, end_time, token) VALUES (?, ?, ?, ?, ?)");
-    $stmt->execute([$title, $eventDate, $startTime, $endTime, $token]);
+    $customFieldsJson = json_encode(is_array($customFields) ? $customFields : []);
+    $stmt = $pdo->prepare("INSERT INTO schedules (title, event_date, start_time, end_time, token, custom_fields) VALUES (?, ?, ?, ?, ?, ?)");
+    $stmt->execute([$title, $eventDate, $startTime, $endTime, $token, $customFieldsJson]);
 
     json_response([
         'message' => 'Schedule and QR code generated successfully!',
