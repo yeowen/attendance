@@ -1,4 +1,5 @@
 let currentFilterScheduleId = null;
+let currentQrScheduleId = null;
 let currentQrUrl = '';
 let currentQrTitle = '';
 
@@ -114,6 +115,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('qrColorDark').addEventListener('input', renderQrCode);
     document.getElementById('qrColorLight').addEventListener('input', renderQrCode);
 
+    document.getElementById('saveQrColorBtn').addEventListener('click', async () => {
+        if (!currentQrScheduleId) return;
+        const qr_color = document.getElementById('qrColorDark').value;
+        const qr_bg = document.getElementById('qrColorLight').value;
+        const res = await fetch('../backend/schedules.php', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: currentQrScheduleId, qr_color, qr_bg })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert(data.message, 'success');
+            loadSchedules();
+        }
+    });
+
     document.getElementById('downloadQrBtn').addEventListener('click', () => {
         const canvas = document.querySelector('#qrcode canvas');
         const img = document.querySelector('#qrcode img');
@@ -127,6 +145,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     loadSchedules();
     loadLogs();
+
+    // Auto-refresh logs & scan counts every 5 seconds
+    setInterval(() => {
+        loadSchedules();
+        loadLogs();
+    }, 5000);
 });
 
 function showAlert(msg, type) {
@@ -165,6 +189,8 @@ async function loadSchedules() {
     tbody.innerHTML = data.schedules.map(s => {
         const scanUrl = `${baseScanUrl}?token=${encodeURIComponent(s.token)}`;
         const isActive = parseInt(s.is_active, 10) === 1;
+        const qrColor = s.qr_color || '#0f172a';
+        const qrBg = s.qr_bg || '#ffffff';
         return `
             <tr>
                 <td><strong>${escapeHtml(s.title)}</strong></td>
@@ -174,7 +200,7 @@ async function loadSchedules() {
                 <td><strong>${s.total_scans}</strong></td>
                 <td>
                     <div class="actions">
-                        <button class="btn btn-primary btn-sm" onclick="openQrModal('${escapeHtml(s.title)}', '${escapeHtml(s.event_date)}', '${escapeHtml(scanUrl)}')">View QR</button>
+                        <button class="btn btn-primary btn-sm" onclick="openQrModal(${s.id}, '${escapeHtml(s.title)}', '${escapeHtml(s.event_date)}', '${escapeHtml(scanUrl)}', '${escapeHtml(qrColor)}', '${escapeHtml(qrBg)}')">View QR</button>
                         <button class="btn btn-secondary btn-sm" onclick="filterLogs(${s.id})">Logs</button>
                         <button class="btn btn-warning btn-sm" onclick="toggleSchedule(${s.id})">${isActive ? 'Disable' : 'Enable'}</button>
                         <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">Delete</button>
@@ -200,12 +226,15 @@ function renderQrCode() {
     });
 }
 
-function openQrModal(title, date, url) {
+function openQrModal(id, title, date, url, colorDark = '#0f172a', colorLight = '#ffffff') {
+    currentQrScheduleId = id;
     currentQrUrl = url;
     currentQrTitle = title;
     document.getElementById('qrTitle').textContent = title;
     document.getElementById('qrDate').textContent = 'Date: ' + date;
     document.getElementById('qrUrlText').textContent = url;
+    document.getElementById('qrColorDark').value = colorDark;
+    document.getElementById('qrColorLight').value = colorLight;
     renderQrCode();
     document.getElementById('qrModal').classList.add('open');
 }

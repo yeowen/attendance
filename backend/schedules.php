@@ -62,6 +62,12 @@ if ($method === 'PATCH') {
         json_response(['error' => 'Schedule ID is required.'], 400);
     }
 
+    if (isset($input['qr_color']) && isset($input['qr_bg'])) {
+        $stmt = $pdo->prepare("UPDATE schedules SET qr_color = ?, qr_bg = ? WHERE id = ?");
+        $stmt->execute([$input['qr_color'], $input['qr_bg'], $id]);
+        json_response(['message' => 'QR colors saved!']);
+    }
+
     $stmt = $pdo->prepare("UPDATE schedules SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?");
     $stmt->execute([$id]);
     json_response(['message' => 'Schedule status updated.']);
