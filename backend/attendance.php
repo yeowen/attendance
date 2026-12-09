@@ -25,6 +25,13 @@ if ($method === 'POST') {
         json_response(['error' => 'This schedule is currently closed for attendance.'], 403);
     }
 
+    // Prevent duplicate name in the same schedule
+    $dup = $pdo->prepare("SELECT id FROM attendances WHERE schedule_id = ? AND LOWER(TRIM(visitor_name)) = LOWER(?) LIMIT 1");
+    $dup->execute([$schedule['id'], $visitorName]);
+    if ($dup->fetch()) {
+        json_response(['error' => 'You have already submitted your attendance for this schedule.'], 409);
+    }
+
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
     $extraJson = !empty($extraData) ? json_encode($extraData) : null;
     $insert = $pdo->prepare("INSERT INTO attendances (schedule_id, visitor_name, ip_address, extra_data) VALUES (?, ?, ?, ?)");
