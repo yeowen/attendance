@@ -1,9 +1,11 @@
 {
-  "functions": {
-    "backend/*.php": {
-      "runtime": "vercel-php@0.7.3"
-    }
-  },
+  "builds": [
+    { "src": "backend/*.php", "use": "vercel-php@0.7.3" },
+    { "src": "html/**", "use": "@vercel/static" },
+    { "src": "css/**", "use": "@vercel/static" },
+    { "src": "js/**", "use": "@vercel/static" },
+    { "src": "index.html", "use": "@vercel/static" }
+  ],
   "routes": [
     { "src": "^/$", "dest": "/html/login.html" },
     { "src": "^/backend/(.*)$", "dest": "/backend/$1" },
