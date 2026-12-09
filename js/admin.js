@@ -111,10 +111,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
+    document.getElementById('qrColorDark').addEventListener('input', renderQrCode);
+    document.getElementById('qrColorLight').addEventListener('input', renderQrCode);
+
     document.getElementById('downloadQrBtn').addEventListener('click', () => {
-        const img = document.querySelector('#qrcode img');
         const canvas = document.querySelector('#qrcode canvas');
-        const dataUrl = img ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+        const img = document.querySelector('#qrcode img');
+        const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
         if (!dataUrl) return;
         const a = document.createElement('a');
         a.href = dataUrl;
@@ -182,24 +185,28 @@ async function loadSchedules() {
     }).join('');
 }
 
+function renderQrCode() {
+    const qrContainer = document.getElementById('qrcode');
+    const colorDark = document.getElementById('qrColorDark').value || '#0f172a';
+    const colorLight = document.getElementById('qrColorLight').value || '#ffffff';
+    qrContainer.innerHTML = '';
+    new QRCode(qrContainer, {
+        text: currentQrUrl,
+        width: 220,
+        height: 220,
+        colorDark,
+        colorLight,
+        correctLevel: QRCode.CorrectLevel.H
+    });
+}
+
 function openQrModal(title, date, url) {
     currentQrUrl = url;
     currentQrTitle = title;
     document.getElementById('qrTitle').textContent = title;
     document.getElementById('qrDate').textContent = 'Date: ' + date;
     document.getElementById('qrUrlText').textContent = url;
-
-    const qrContainer = document.getElementById('qrcode');
-    qrContainer.innerHTML = '';
-    new QRCode(qrContainer, {
-        text: url,
-        width: 220,
-        height: 220,
-        colorDark: '#0f172a',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.H
-    });
-
+    renderQrCode();
     document.getElementById('qrModal').classList.add('open');
 }
 
