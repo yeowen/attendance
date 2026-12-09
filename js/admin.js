@@ -2,6 +2,7 @@ let currentFilterScheduleId = null;
 let currentQrScheduleId = null;
 let currentQrUrl = '';
 let currentQrTitle = '';
+let currentQrLogoSrc = '../assets/logo.png';
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Require per-tab session so closing tab & opening a new tab requires login
@@ -122,6 +123,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('qrColorDark').addEventListener('input', renderQrCode);
     document.getElementById('qrColorLight').addEventListener('input', renderQrCode);
 
+    document.getElementById('qrLogoInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            currentQrLogoSrc = ev.target.result;
+            renderQrCode();
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('resetQrLogoBtn').addEventListener('click', () => {
+        currentQrLogoSrc = '../assets/logo.png';
+        document.getElementById('qrLogoInput').value = '';
+        renderQrCode();
+    });
+
     document.getElementById('saveQrColorBtn').addEventListener('click', async () => {
         if (!currentQrScheduleId) return;
         const qr_color = document.getElementById('qrColorDark').value;
@@ -231,6 +249,32 @@ function renderQrCode() {
         colorLight,
         correctLevel: QRCode.CorrectLevel.H
     });
+
+    // Draw centered logo onto the QR canvas
+    setTimeout(() => {
+        const canvas = qrContainer.querySelector('canvas');
+        const imgEl = qrContainer.querySelector('img');
+        if (!canvas || !currentQrLogoSrc) return;
+
+        const ctx = canvas.getContext('2d');
+        const logo = new Image();
+        logo.crossOrigin = 'anonymous';
+        logo.onload = () => {
+            const size = 48;
+            const pad = 5;
+            const x = (canvas.width - size) / 2;
+            const y = (canvas.height - size) / 2;
+
+            ctx.fillStyle = colorLight;
+            ctx.fillRect(x - pad, y - pad, size + pad * 2, size + pad * 2);
+            ctx.drawImage(logo, x, y, size, size);
+
+            if (imgEl) {
+                imgEl.src = canvas.toDataURL('image/png');
+            }
+        };
+        logo.src = currentQrLogoSrc;
+    }, 30);
 }
 
 function openQrModal(id, title, date, url, colorDark = '#0f172a', colorLight = '#ffffff') {
