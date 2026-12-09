@@ -2,7 +2,7 @@ let currentFilterScheduleId = null;
 let currentQrScheduleId = null;
 let currentQrUrl = '';
 let currentQrTitle = '';
-let currentQrLogoSrc = '../assets/logo.png';
+let currentQrLogoSrc = '../assets/qr-logo.png';
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Require per-tab session so closing tab & opening a new tab requires login
@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     document.getElementById('resetQrLogoBtn').addEventListener('click', () => {
-        currentQrLogoSrc = '../assets/logo.png';
+        currentQrLogoSrc = '../assets/qr-logo.png';
         document.getElementById('qrLogoInput').value = '';
         renderQrCode();
     });
@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             method: 'PATCH',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: currentQrScheduleId, qr_color, qr_bg })
+            body: JSON.stringify({ id: currentQrScheduleId, qr_color, qr_bg, qr_logo: currentQrLogoSrc })
         });
         const data = await res.json();
         if (res.ok) {
@@ -216,6 +216,7 @@ async function loadSchedules() {
         const isActive = parseInt(s.is_active, 10) === 1;
         const qrColor = s.qr_color || '#0f172a';
         const qrBg = s.qr_bg || '#ffffff';
+        const qrLogo = s.qr_logo || '../assets/qr-logo.png';
         return `
             <tr>
                 <td><strong>${escapeHtml(s.title)}</strong></td>
@@ -225,7 +226,7 @@ async function loadSchedules() {
                 <td><strong>${s.total_scans}</strong></td>
                 <td>
                     <div class="actions">
-                        <button class="btn btn-primary btn-sm" onclick="openQrModal(${s.id}, '${escapeHtml(s.title)}', '${escapeHtml(s.event_date)}', '${escapeHtml(scanUrl)}', '${escapeHtml(qrColor)}', '${escapeHtml(qrBg)}')">View QR</button>
+                        <button class="btn btn-primary btn-sm" onclick="openQrModal(${s.id}, '${escapeHtml(s.title)}', '${escapeHtml(s.event_date)}', '${escapeHtml(scanUrl)}', '${escapeHtml(qrColor)}', '${escapeHtml(qrBg)}', '${escapeHtml(qrLogo)}')">View QR</button>
                         <button class="btn btn-secondary btn-sm" onclick="filterLogs(${s.id})">Logs</button>
                         <button class="btn btn-warning btn-sm" onclick="toggleSchedule(${s.id})">${isActive ? 'Disable' : 'Enable'}</button>
                         <button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">Delete</button>
@@ -277,15 +278,17 @@ function renderQrCode() {
     }, 30);
 }
 
-function openQrModal(id, title, date, url, colorDark = '#0f172a', colorLight = '#ffffff') {
+function openQrModal(id, title, date, url, colorDark = '#0f172a', colorLight = '#ffffff', logoSrc = '../assets/qr-logo.png') {
     currentQrScheduleId = id;
     currentQrUrl = url;
     currentQrTitle = title;
+    currentQrLogoSrc = logoSrc;
     document.getElementById('qrTitle').textContent = title;
     document.getElementById('qrDate').textContent = 'Date: ' + date;
     document.getElementById('qrUrlText').textContent = url;
     document.getElementById('qrColorDark').value = colorDark;
     document.getElementById('qrColorLight').value = colorLight;
+    document.getElementById('qrLogoInput').value = '';
     renderQrCode();
     document.getElementById('qrModal').classList.add('open');
 }

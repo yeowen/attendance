@@ -63,9 +63,20 @@ if ($method === 'PATCH') {
     }
 
     if (isset($input['qr_color']) && isset($input['qr_bg'])) {
-        $stmt = $pdo->prepare("UPDATE schedules SET qr_color = ?, qr_bg = ? WHERE id = ?");
-        $stmt->execute([$input['qr_color'], $input['qr_bg'], $id]);
-        json_response(['message' => 'QR colors saved!']);
+        $qrLogo = $input['qr_logo'] ?? null;
+        try {
+            $stmt = $pdo->prepare("UPDATE schedules SET qr_color = ?, qr_bg = ?, qr_logo = ? WHERE id = ?");
+            $stmt->execute([$input['qr_color'], $input['qr_bg'], $qrLogo, $id]);
+        } catch (PDOException $e) {
+            try {
+                $pdo->exec("ALTER TABLE schedules ADD COLUMN qr_logo MEDIUMTEXT NULL");
+                $stmt = $pdo->prepare("UPDATE schedules SET qr_color = ?, qr_bg = ?, qr_logo = ? WHERE id = ?");
+                $stmt->execute([$input['qr_color'], $input['qr_bg'], $qrLogo, $id]);
+            } catch (PDOException $e2) {
+                json_response(['error' => 'Failed to save QR settings.'], 500);
+            }
+        }
+        json_response(['message' => 'QR style & logo saved!']);
     }
 
     $stmt = $pdo->prepare("UPDATE schedules SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE id = ?");
