@@ -9,6 +9,7 @@
   ],
   "routes": [
     { "src": "^/$", "dest": "/html/login.html" },
+    { "src": "^/(login|admin|scan)\\.html$", "dest": "/html/$1.html" },
     { "src": "^/backend/(.*)$", "dest": "/backend/$1" },
     { "src": "^/(.*)$", "dest": "/$1" }
   ]
