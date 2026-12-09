@@ -74,6 +74,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (el) extraData[key] = el.value.trim();
             });
 
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
             const submitRes = await fetch('../backend/attendance.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -87,6 +91,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('successMeta').innerHTML = `Checked in to <strong>${escapeHtml(submitData.schedule_title)}</strong><br>${new Date().toLocaleString()}`;
                 successState.style.display = 'block';
             } else {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Attendance';
                 formError.textContent = submitData.error || 'Failed to record attendance.';
                 formError.classList.add('show');
             }

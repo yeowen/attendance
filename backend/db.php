@@ -44,23 +44,6 @@ try {
     exit;
 }
 
-// Auto-migrate columns for custom fields if not yet present
-try {
-    $pdo->query("SELECT custom_fields FROM schedules LIMIT 1");
-} catch (PDOException $e) {
-    try { $pdo->exec("ALTER TABLE schedules ADD COLUMN custom_fields TEXT NULL"); } catch (PDOException $ignored) {}
-}
-try {
-    $pdo->query("SELECT extra_data FROM attendances LIMIT 1");
-} catch (PDOException $e) {
-    try { $pdo->exec("ALTER TABLE attendances ADD COLUMN extra_data TEXT NULL"); } catch (PDOException $ignored) {}
-}
-try {
-    $pdo->query("SELECT qr_color FROM schedules LIMIT 1");
-} catch (PDOException $e) {
-    try { $pdo->exec("ALTER TABLE schedules ADD COLUMN qr_color VARCHAR(20) DEFAULT '#0f172a', ADD COLUMN qr_bg VARCHAR(20) DEFAULT '#ffffff'"); } catch (PDOException $ignored) {}
-}
-
 // Stateless HMAC-signed cookie auth (works reliably on Vercel Serverless)
 function get_auth_secret(): string {
     return getenv('AUTH_SECRET') ?: hash('sha256', (getenv('DB_PASS') ?: 'local_secret') . '_qr_attendance_key');
