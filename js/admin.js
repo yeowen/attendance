@@ -123,6 +123,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('qrColorDark').addEventListener('input', renderQrCode);
     document.getElementById('qrColorLight').addEventListener('input', renderQrCode);
 
+    document.getElementById('changeQrLogoBtn').addEventListener('click', () => {
+        document.getElementById('qrLogoInput').click();
+    });
+
     document.getElementById('qrLogoInput').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
