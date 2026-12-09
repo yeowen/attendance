@@ -4,6 +4,12 @@ let currentQrUrl = '';
 let currentQrTitle = '';
 
 document.addEventListener('DOMContentLoaded', async () => {
+    // Require per-tab session so closing tab & opening a new tab requires login
+    if (sessionStorage.getItem('qr_admin_tab') !== '1') {
+        window.location.replace('login.html');
+        return;
+    }
+
     // Check auth before revealing dashboard
     try {
         const res = await fetch('../backend/auth.php', { credentials: 'same-origin' });
@@ -28,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Logout
     document.getElementById('logoutBtn').addEventListener('click', async () => {
+        sessionStorage.removeItem('qr_admin_tab');
         await fetch('../backend/auth.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

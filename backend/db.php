@@ -55,7 +55,7 @@ function set_admin_cookie(int $id, string $username): void {
     $token = $payload . '.' . $sig;
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     setcookie('qr_admin_token', $token, [
-        'expires' => time() + 86400 * 7,
+        'expires' => 0,
         'path' => '/',
         'httponly' => true,
         'secure' => $isHttps,

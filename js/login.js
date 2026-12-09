@@ -1,16 +1,16 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    // Redirect to admin only if already authenticated
-    try {
-        const res = await fetch('../backend/auth.php', { credentials: 'same-origin' });
-        if (res.ok) {
-            const data = await res.json();
-            if (data.authenticated) {
-                window.location.replace('admin.html');
-                return;
+    // Redirect to admin only if this tab has an active session
+    if (sessionStorage.getItem('qr_admin_tab') === '1') {
+        try {
+            const res = await fetch('../backend/auth.php', { credentials: 'same-origin' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.authenticated) {
+                    window.location.replace('admin.html');
+                    return;
+                }
             }
-        }
-    } catch (err) {
-        // Ignore network error on initial check
+        } catch (err) {}
     }
 
     document.body.classList.add('ready');
@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = await res.json();
 
             if (res.ok) {
+                sessionStorage.setItem('qr_admin_tab', '1');
                 window.location.href = 'admin.html';
             } else {
                 errorBox.textContent = data.error || 'Login failed.';
