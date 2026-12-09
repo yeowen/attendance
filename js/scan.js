@@ -55,6 +55,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
 
         formState.style.display = 'block';
+        // Warm up attendance.php in background while visitor types their name
+        fetch('../backend/attendance.php', { method: 'OPTIONS' }).catch(() => {});
 
         document.getElementById('scanForm').addEventListener('submit', async (e) => {
             e.preventDefault();
