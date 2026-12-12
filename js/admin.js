@@ -106,6 +106,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Show all logs button
     document.getElementById('showAllLogsBtn').addEventListener('click', () => {
         currentFilterScheduleId = null;
+        document.getElementById('logsScheduleSelect').value = '';
+        loadLogs();
+    });
+
+    document.getElementById('logsScheduleSelect').addEventListener('change', (e) => {
+        currentFilterScheduleId = e.target.value ? Number(e.target.value) : null;
         loadLogs();
     });
 
@@ -210,7 +216,20 @@ async function loadSchedules() {
 
     if (!res.ok || !data.schedules || data.schedules.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">No schedules created yet.</td></tr>';
+        document.getElementById('logsScheduleSelect').innerHTML = '<option value="">All schedules</option>';
         return;
+    }
+
+    const logsSelect = document.getElementById('logsScheduleSelect');
+    const selectedScheduleId = currentFilterScheduleId ? String(currentFilterScheduleId) : '';
+    logsSelect.innerHTML = '<option value="">All schedules</option>' + data.schedules.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.title)} (${escapeHtml(s.event_date)})</option>`
+    ).join('');
+    if (selectedScheduleId && data.schedules.some(s => String(s.id) === selectedScheduleId)) {
+        logsSelect.value = selectedScheduleId;
+    } else if (selectedScheduleId) {
+        currentFilterScheduleId = null;
+        logsSelect.value = '';
     }
 
     const baseScanUrl = window.location.href.replace(/admin\.html.*$/, 'scan.html');
@@ -328,6 +347,7 @@ async function deleteSchedule(id) {
 
 function filterLogs(scheduleId) {
     currentFilterScheduleId = scheduleId;
+    document.getElementById('logsScheduleSelect').value = String(scheduleId);
     loadLogs();
     document.getElementById('logs').scrollIntoView({ behavior: 'smooth' });
 }
@@ -341,7 +361,10 @@ async function loadLogs() {
     let url = '../backend/attendance.php';
     if (currentFilterScheduleId) {
         url += `?schedule_id=${currentFilterScheduleId}`;
-        titleEl.textContent = 'Visitor Attendance Logs (Filtered)';
+        const selectedOption = document.querySelector(`#logsScheduleSelect option[value="${currentFilterScheduleId}"]`);
+        titleEl.textContent = selectedOption
+            ? `Attendance Logs — ${selectedOption.textContent}`
+            : 'Attendance Logs';
         showAllBtn.style.display = 'inline-flex';
         exportBtn.href = `../backend/attendance.php?export=csv&schedule_id=${currentFilterScheduleId}`;
     } else {

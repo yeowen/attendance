@@ -82,6 +82,9 @@
             <h2>
                 <span id="logsTitle">Visitor Attendance Logs</span>
                 <div style="display:flex; gap:8px; align-items:center;">
+                    <select id="logsScheduleSelect" aria-label="Filter attendance logs by schedule" style="max-width:240px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; color:#334155;">
+                        <option value="">All schedules</option>
+                    </select>
                     <button id="showAllLogsBtn" class="btn btn-secondary btn-sm" style="display:none;">Show All</button>
                     <a id="exportCsvBtn" href="../backend/attendance.php?export=csv" class="btn btn-success btn-sm">Export CSV</a>
                 </div>
