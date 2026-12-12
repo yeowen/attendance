@@ -65,6 +65,7 @@ if ($method === 'GET') {
     $rows = $stmt->fetchAll();
 
     if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+        date_default_timezone_set('Asia/Manila');
         header('Content-Type: application/vnd.ms-excel; charset=utf-8');
         header('Content-Disposition: attachment; filename="attendance_report_' . date('Y-m-d_His') . '.xls"');
         echo "\xEF\xBB\xBF"; // UTF-8 BOM
@@ -110,7 +111,7 @@ if ($method === 'GET') {
                     <td><?= htmlspecialchars($details) ?></td>
                     <td><?= htmlspecialchars($row['schedule_title']) ?></td>
                     <td><?= htmlspecialchars($row['event_date']) ?></td>
-                    <td><?= htmlspecialchars(date('M d, Y h:i A', strtotime($row['scanned_at']))) ?></td>
+                    <td><?= htmlspecialchars(date('M d, Y h:i A', strtotime($row['scanned_at'] . ' UTC'))) ?></td>
                 </tr>
                 <?php endforeach; ?>
             </table>
@@ -121,6 +122,17 @@ if ($method === 'GET') {
     }
 
     json_response(['attendances' => $rows]);
+}
+
+if ($method === 'DELETE') {
+    $input = get_json_input();
+    $id = (int)($input['id'] ?? ($_GET['id'] ?? 0));
+    if (!$id) {
+        json_response(['error' => 'Attendance ID is required.'], 400);
+    }
+    $stmt = $pdo->prepare("DELETE FROM attendances WHERE id = ?");
+    $stmt->execute([$id]);
+    json_response(['message' => 'Attendance record deleted.']);
 }
 
 json_response(['error' => 'Method not allowed.'], 405);

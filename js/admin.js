@@ -195,6 +195,38 @@ function showAlert(msg, type) {
     setTimeout(() => box.classList.remove('show'), 4000);
 }
 
+function formatScannedAt(utcStr) {
+    if (!utcStr) return '-';
+    const iso = utcStr.replace(' ', 'T') + 'Z';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return escapeHtml(utcStr);
+    return d.toLocaleString('en-US', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+    });
+}
+
+async function deleteAttendance(id) {
+    if (!confirm('Delete this visitor attendance record?')) return;
+    const res = await fetch('../backend/attendance.php', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+    });
+    const data = await res.json();
+    if (res.ok) {
+        showAlert(data.message, 'success');
+        loadSchedules();
+        loadLogs();
+    }
+}
+
 function formatTime(timeStr) {
     const [h, m] = timeStr.split(':');
     const hour = parseInt(h, 10);
@@ -377,7 +409,7 @@ async function loadLogs() {
     const data = await res.json();
 
     if (!res.ok || !data.attendances || data.attendances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">No visitor check-ins recorded yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">No visitor check-ins recorded yet.</td></tr>';
         return;
     }
 
@@ -397,7 +429,8 @@ async function loadLogs() {
             <td style="font-size:12px; color:#475569;">${details}</td>
             <td>${escapeHtml(a.schedule_title)}</td>
             <td>${escapeHtml(a.event_date)}</td>
-            <td>${escapeHtml(a.scanned_at)}</td>
+            <td>${formatScannedAt(a.scanned_at)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteAttendance(${a.id})">Delete</button></td>
         </tr>
     `;
     }).join('');
